@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDG 13 Climate Action Indicator Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">ITD110 • Apache Cassandra + Node.js</p>
+      <h1>SDG 13 Climate Action Tracker</h1>
+      <p class="subtitle">
+        Manage Philippine climate action indicators using CSV import and full CRUD operations.
+      </p>
+    </div>
+    <div class="sdg-card">
+      <span>SDG 13</span>
+      <strong>Climate Action</strong>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel sidebar">
+      <h2>Dataset Control</h2>
+      <p class="muted">Import the SDG 13 CSV file. Records will automatically load after import.</p>
+
+      <label class="file-drop" for="csvFile">
+        <span id="fileName">Choose SDG 13 CSV file</span>
+        <input type="file" id="csvFile" accept=".csv" />
+      </label>
+
+      <button class="primary-btn" id="importBtn" disabled>Import CSV</button>
+      <button class="ghost-btn" id="refreshBtn">Refresh Records</button>
+
+      <div id="statusMessage" class="status" role="status"></div>
+
+      <div class="divider"></div>
+
+      <h3>Filter Records</h3>
+      <label class="form-label" for="geographyFilter">Geography</label>
+      <select id="geographyFilter">
+        <option value="">All Geographies</option>
+      </select>
+
+      <label class="form-label" for="indicatorFilter">Indicator</label>
+      <select id="indicatorFilter">
+        <option value="">All Indicators</option>
+      </select>
+
+      <label class="form-label" for="searchInput">Search</label>
+      <input type="search" id="searchInput" placeholder="Search indicator, geography, source..." />
+
+      <button class="secondary-btn" id="addRecordBtn">+ Add New Record</button>
+    </aside>
+
+    <section class="content">
+      <section class="stats-grid">
+        <article class="stat-card">
+          <span>Total Records</span>
+          <strong id="totalRecords">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Geographies</span>
+          <strong id="totalGeographies">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Indicators</span>
+          <strong id="totalIndicators">0</strong>
+        </article>
+        <article class="stat-card">
+          <span>Year Range</span>
+          <strong id="yearRange">—</strong>
+        </article>
+      </section>
+
+      <section class="table-card">
+        <div class="table-header">
+          <div>
+            <h2>Climate Action Records</h2>
+            <p class="muted">Create, update, delete, and filter SDG 13 Cassandra records.</p>
+          </div>
+          <span id="tableCount" class="pill">0 shown</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Geography</th>
+                <th>Indicator</th>
+                <th>Baseline</th>
+                <th>Latest</th>
+                <th>Target</th>
+                <th>Direction</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody">
+              <tr>
+                <td colspan="7" class="empty">No records yet. Import the CSV file to begin.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <dialog id="recordDialog">
+    <form method="dialog" class="modal-card" id="recordForm">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">Record Editor</p>
+          <h2 id="modalTitle">Add Record</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close">×</button>
+      </div>
+
+      <input type="hidden" id="oldRecordId" />
+      <input type="hidden" id="oldGeography" />
+      <input type="hidden" id="oldIndicatorCode" />
+
+      <div class="form-grid">
+        <label>
+          Record ID
+          <input id="recordIdInput" required placeholder="e.g., 13_1_1_philippines_total" />
+        </label>
+
+        <label>
+          Geography
+          <input id="geographyInput" required placeholder="e.g., Philippines" />
+        </label>
+
+        <label>
+          Target Code
+          <input id="targetCodeInput" placeholder="e.g., 13.1" />
+        </label>
+
+        <label>
+          Indicator Code
+          <input id="indicatorCodeInput" required placeholder="e.g., 13.1.1" />
+        </label>
+
+        <label class="full">
+          Indicator Name
+          <input id="indicatorNameInput" required placeholder="Indicator description" />
+        </label>
+
+        <label>
+          Unit
+          <input id="unitInput" placeholder="e.g., per 100,000 population" />
+        </label>
+
+        <label>
+          Baseline Year
+          <input id="baselineYearInput" type="number" min="1900" max="2100" placeholder="2016" />
+        </label>
+
+        <label>
+          Baseline Value
+          <input id="baselineValueInput" type="number" step="0.01" placeholder="0.3" />
+        </label>
+
+        <label>
+          Latest Year
+          <input id="latestYearInput" type="number" min="1900" max="2100" placeholder="2023" />
+        </label>
+
+        <label>
+          Latest Value
+          <input id="latestValueInput" type="number" step="0.01" placeholder="0.5" />
+        </label>
+
+        <label>
+          Target Year
+          <input id="targetYearInput" type="number" min="1900" max="2100" placeholder="2030" />
+        </label>
+
+        <label>
+          Target Value
+          <input id="targetValueInput" type="number" step="0.01" placeholder="0.2" />
+        </label>
+
+        <label>
+          Target Direction
+          <select id="targetDirectionInput">
+            <option value="lower_is_better">Lower is better</option>
+            <option value="higher_is_better">Higher is better</option>
+            <option value="maintain">Maintain</option>
+          </select>
+        </label>
+
+        <label>
+          Data Source Agency
+          <input id="dataSourceAgencyInput" placeholder="e.g., NDRRMC-OCD" />
+        </label>
+
+        <label class="full">
+          Notes
+          <textarea id="notesInput" rows="3" placeholder="Short explanation or remarks"></textarea>
+        </label>
+
+        <label class="full">
+          Source URL
+          <input id="sourceUrlInput" placeholder="https://..." />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="ghost-btn" id="cancelBtn">Cancel</button>
+        <button type="submit" class="primary-btn">Save Record</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
